@@ -481,6 +481,20 @@ progress{width:100%;accent-color:#147d69}
 .line24{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #dfe7ef;padding:10px 0;overflow-wrap:anywhere}
 .line24 b:last-child{white-space:nowrap} .chart24{width:100%;background:#f3f7fc;border-radius:12px;margin:12px 0}
 @media(prefers-reduced-motion:no-preference){.podium-card{animation:rise .5s ease-out}@keyframes rise{from{transform:translateY(12px);opacity:0}}}
+#reveal{padding:0;text-align:center;background:radial-gradient(ellipse at top,#135782,#081935 78%);color:white;border:2px solid #e5bf69;box-shadow:0 12px 50px #04122680}
+#reveal::backdrop{background:#041327}
+#reveal article{padding:30px 14px;overflow-wrap:anywhere}
+#reveal h2{color:#ffdc89;font-size:clamp(28px,8vw,46px);line-height:1.13}
+#reveal small{font-weight:bold;letter-spacing:3px;color:#ffe6ac}
+#reveal strong{font-size:26px}
+#reveal button{margin:0 0 20px;background:#ffdd91;color:#132b42}
+#reveal .medal{font-size:78px;margin:12px auto}
+@media(prefers-reduced-motion:no-preference){
+#reveal article{animation:appear .55s both}
+#reveal .medal{animation:award .72s both}
+@keyframes appear{from{opacity:0;transform:translateY(50px)}}
+@keyframes award{from{transform:scale(.3) rotate(-30deg)}65%{transform:scale(1.2) rotate(6deg)}to{transform:none}}
+}
 </style></head>
 
 <body>
@@ -491,7 +505,7 @@ progress{width:100%;accent-color:#147d69}
       </div>
 
       <div class="actions">
-        <button class="btn" onclick="goSetup()">Lancer une partie</button><button class="btn secondary" onclick="profiles()">Profils et historique · V2.4.1</button>
+        <button class="btn" onclick="goSetup()">Lancer une partie</button><button class="btn secondary" onclick="profiles()">Profils et historique · V2.4.2</button>
         <button id="resumeBtn" class="btn secondary" onclick="resumeGame()" style="display:none;">Reprendre la partie</button>
       </div>
     </section>
@@ -538,7 +552,7 @@ progress{width:100%;accent-color:#147d69}
     <section id="gameScreen" class="screen">
       <div class="topbar">
         <button class="tiny-btn" onclick="openNewGameModal()">Nouvelle</button>
-        <h1>Partie</h1>
+        <h1>Partie</h1><button class="tiny-btn" onclick="popup('Scores validés',board(state))">Scores</button>
       </div>
 
       <div class="round-header">
@@ -575,7 +589,7 @@ progress{width:100%;accent-color:#147d69}
 
       <div class="card">
         <h2 style="margin-top:0;color:var(--red-main);">Podium</h2>
-        <div id="podium" class="podium"></div>
+        <button class="tiny-btn" onclick="showAwards()">Revoir le podium</button><div id="podium" class="podium"></div>
       </div>
 
       <div class="card soft">
@@ -641,7 +655,7 @@ progress{width:100%;accent-color:#147d69}
     </div>
   </div>
 
-  <datalist id="known"></datalist><dialog id="panel"></dialog><script>
+  <datalist id="known"></datalist><dialog id="reveal" aria-label="Podium"><div id="award" aria-live="polite"></div><button id="skip" onclick="finishReveal()">Passer</button></dialog><dialog id="panel"></dialog><script>
     const STORAGE_KEY = "cinq_rois_game_v1";
     const HISTORY_KEY = "cinq_rois_history_v1";
     const TRUMPS = ["3", "4", "5", "6", "7", "8", "9", "10", "Valet", "Dame", "Roi"];
@@ -1036,6 +1050,7 @@ function movePlayer(index, direction) {
         saveFinishedGameToHistory();
         renderFinal();
         showScreen("finalScreen");
+        showAwards();
         return;
       }
 
@@ -1213,6 +1228,28 @@ function renderAllScoresTable() {
   wrap.innerHTML = html;
 }    
 
+    let awardTimer;
+    function finishReveal(){
+      clearTimeout(awardTimer);
+      $("reveal").close();
+      window.scrollTo(0,0);
+    }
+    $("reveal").oncancel=finishReveal;
+    function showAwards(){
+      clearTimeout(awardTimer);
+      window.scrollTo(0,0);
+      const ranking=getRanking();
+      const places=[...new Set(ranking.map(x=>place(ranking,x)))].filter(n=>n<=3).reverse();
+      function next(){
+        const n=places.shift(),group=ranking.filter(x=>place(ranking,x)===n);
+        const title=n===1?(group.length>1?"VICTOIRE PARTAGÉE":"VICTOIRE"):n+"ᵉ PLACE";
+        $("award").innerHTML='<article><small>'+title+'</small><div class="medal">'+["","🏆","🥈","🥉"][n]+'</div><h2>'+group.map(x=>escapeHtml(x.name)).join(" &amp; ")+'</h2><strong>'+group[0].total+' pts</strong></article>';
+        $("skip").textContent=n===1?"Voir les résultats":"Passer";
+        $("reveal").scrollTop=0;
+        awardTimer=setTimeout(places.length?next:finishReveal,n===1?3100:1800);
+      }
+      $("reveal").showModal();next()
+    }
     function renderFinal() {
       const ranking = getRanking();
 
