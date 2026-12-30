@@ -1,5 +1,5 @@
-const key='cinq-rois-2.6.3';
-const files=['./','./index.html','./manifest.json','./home.png?v=2'];
+const key='cinq-rois-2.7.0';
+const files=['./','./index.html','./manifest.json?v=270','./icon-192.png?v=270','./icon-512.png?v=270','./icon-512-maskable.png?v=270','./home.png?v=2'];
 self.oninstall=e=>e.waitUntil(caches.open(key).then(c=>c.addAll(files)).then(()=>self.skipWaiting()));
 self.onactivate=e=>e.waitUntil((async()=>{
  for(const k of await caches.keys()) if(k.startsWith('cinq-rois-')&&k!==key) await caches.delete(k);
