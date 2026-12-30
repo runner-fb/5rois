@@ -465,7 +465,23 @@
       display: block;
     }
   </style>
-</head>
+<style>
+dialog{border:none;border-radius:22px;padding:20px;width:min(94vw,480px);max-height:88dvh;color:#10294a;margin:auto;overflow:auto}dialog::backdrop{background:#07192fba}
+.tools{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin:10px 0}
+.tools button,dialog button,.chip{background:#e8f1fb;color:#113e65;border:0;border-radius:12px;padding:11px;font-weight:700;min-height:44px;cursor:pointer}
+dialog .primary,.tools .primary{background:#11604e;color:white}
+dialog h2,dialog p,dialog details{margin:12px 0}dialog summary{cursor:pointer;padding:9px 0;font-weight:700}
+.tools input[type=checkbox]{width:20px;height:20px}
+progress{width:100%;accent-color:#147d69}
+#scoreInputs .score-card{display:block;padding:12px}
+#scoreInputs .tools{flex-wrap:nowrap;margin:5px 0 0}
+#scoreInputs input{flex:1;min-width:60px;height:46px;font-size:22px}
+.grid24{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px 0}
+.grid24 .wild{background:#f9d782}
+.line24{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #dfe7ef;padding:10px 0;overflow-wrap:anywhere}
+.line24 b:last-child{white-space:nowrap} .chart24{width:100%;background:#f3f7fc;border-radius:12px;margin:12px 0}
+@media(prefers-reduced-motion:no-preference){.podium-card{animation:rise .5s ease-out}@keyframes rise{from{transform:translateY(12px);opacity:0}}}
+</style></head>
 
 <body>
   <main class="app">
@@ -475,7 +491,7 @@
       </div>
 
       <div class="actions">
-        <button class="btn" onclick="goSetup()">Lancer une partie</button>
+        <button class="btn" onclick="goSetup()">Lancer une partie</button><button class="btn secondary" onclick="profiles()">Profils et historique · V2.4</button>
         <button id="resumeBtn" class="btn secondary" onclick="resumeGame()" style="display:none;">Reprendre la partie</button>
       </div>
     </section>
@@ -501,7 +517,7 @@
         </div>
 
         <div class="warning">Inscris les joueurs dans le sens des aiguilles d’une montre autour de la table.</div>
-        <div id="playersInputs" class="players-list"></div>
+        <label class="tools"><input type="checkbox" id="fixed"> Saisie dans l’ordre fixe de la table</label><div id="playersInputs" class="players-list"></div>
         <div id="setupError" class="error"></div>
 
         <div id="selectedFirstPlayerCard" class="card soft" style="display:none;margin-top:14px;">
@@ -538,7 +554,7 @@
       </div>
 
       <div class="card soft">
-        <p class="hint">Premier joueur : <strong id="firstPlayerLabel"></strong></p>
+        <p class="hint">Premier joueur : <strong id="firstPlayerLabel"></strong></p><div id="info24" class="hint"></div><progress id="progress24" max="11"></progress><div class="tools"><button onclick="live()">Direct · QR</button><button onclick="advance()">Joueur suivant →</button></div>
         <button class="link-btn" onclick="openEditRoundModal()">Modifier une manche</button>
       </div>
 
@@ -565,7 +581,7 @@
 
       <div class="card soft">
         <h2 style="margin-top:0;color:var(--bg-dark);">Classement complet</h2>
-        <div id="finalRanking" class="order-list"></div>
+        <div id="recap" class="card"></div><div class="tools"><button onclick="shareImage()">Partager l’image</button><button onclick="profiles()">Statistiques</button><button onclick="live()">Direct · QR</button></div><div id="finalRanking" class="order-list"></div>
       </div>
 
       <div class="card soft">
@@ -586,7 +602,7 @@
 </div>
 
       <div class="actions">
-        <button class="btn green" onclick="replaySamePlayers()">Refaire une partie (même joueurs)</button>
+        <button class="btn green" onclick="replaySamePlayers()">Refaire une partie (mêmes joueurs)</button>
         <button class="btn secondary" onclick="replayWithPlayerEdit()">Relancer en ajoutant des joueurs</button>
         <button class="btn" onclick="newGame()">Nouvelle partie</button>
       </div>
@@ -634,7 +650,7 @@
     </div>
   </div>
 
-  <script>
+  <datalist id="known"></datalist><dialog id="panel"></dialog><script>
     const STORAGE_KEY = "cinq_rois_game_v1";
     const HISTORY_KEY = "cinq_rois_history_v1";
     const TRUMPS = ["3", "4", "5", "6", "7", "8", "9", "10", "Valet", "Dame", "Roi"];
@@ -661,7 +677,7 @@
     }
 
     function saveState() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      try{localStorage.setItem(STORAGE_KEY, JSON.stringify(state));}catch{alert("Sauvegarde impossible. Vérifie le stockage disponible.");}broadcast();
       updateResumeButton();
     }
 
@@ -721,7 +737,7 @@
         const existingName = state.players[i] || "";
         row.innerHTML = `
   <div class="badge">${i + 1}</div>
-  <input id="player_${i}" type="text" placeholder="Prénom joueur ${i + 1}" autocomplete="off" value="${escapeHtml(existingName)}" oninput="syncPlayersFromInputs(); resetFirstPlayer();">
+  <input id="player_${i}" list="known" maxlength="28" type="text" placeholder="Prénom joueur ${i + 1}" autocomplete="off" value="${escapeHtml(existingName)}" oninput="syncPlayersFromInputs(); resetFirstPlayer();">
   <div style="display:flex;gap:6px;">
     <button class="move-btn" type="button" onclick="movePlayer(${i}, -1)">↑</button>
 <button class="move-btn" type="button" onclick="movePlayer(${i}, 1)">↓</button>
@@ -795,7 +811,7 @@ function movePlayer(index, direction) {
     function validatePlayers() {
       const players = getSetupPlayers();
 
-      if (players.some(p => !p)) {
+      if (players.some(p => !p || p in Object.prototype)) {
         showSetupError("Tous les prénoms doivent être remplis.");
         return null;
       }
@@ -885,7 +901,7 @@ function movePlayer(index, direction) {
       state.playOrder.forEach((name, i) => {
         const div = document.createElement("div");
         div.className = "order-item";
-        div.innerHTML = `<span>${i === 0 ? "👑 " : ""}${name}</span><span>${i + 1}</span>`;
+        div.innerHTML = `<span>${i === 0 ? "👑 " : ""}${escapeHtml(name)}</span><span>${i + 1}</span>`;
         wrap.appendChild(div);
       });
     }
@@ -905,12 +921,15 @@ function movePlayer(index, direction) {
       state.playOrder.forEach((name, i) => {
         const div = document.createElement("div");
         div.className = "order-item";
-        div.innerHTML = `<span>${i === 0 ? "👑 " : ""}${name}</span><span>${i + 1}</span>`;
+        div.innerHTML = `<span>${i === 0 ? "👑 " : ""}${escapeHtml(name)}</span><span>${i + 1}</span>`;
         wrap.appendChild(div);
       });
     }
 
     function startGame() {
+      const prior=loadState();
+      if(prior && prior.currentRound<11 && !confirm("Remplacer la partie en cours ?"))return;
+      stopLive();state.fixed=$("fixed").checked;state.started=Date.now();state.draft={};
       if (!state.playOrder.length) {
         showSetupError("Il faut d’abord définir le premier joueur.");
         return;
@@ -952,22 +971,24 @@ function movePlayer(index, direction) {
       const wrap = $("scoreInputs");
       wrap.innerHTML = "";
 
-      rotatedOrder.forEach((name, index) => {
+      $("progress24").value=round+1;
+      $("info24").textContent=(editingRoundIndex!==null?"Correction · ":"")+ (round+3)+" cartes · Donneur : "+rotatedOrder.at(-1);
+      (state.fixed?state.players:rotatedOrder).forEach((name, index) => {
         const card = document.createElement("div");
         card.className = "score-card";
         card.innerHTML = `
           <label>
-            <span>${index + 1}. ${name}</span>
-            ${index === 0 ? "<span>👑</span>" : ""}
+            <span>${index + 1}. ${escapeHtml(name)}</span>
+            ${name === rotatedOrder[0] ? "<span>👑</span>" : ""}
           </label>
-          <input id="score_${cssEscape(name)}" type="number" inputmode="numeric" min="0" step="1" placeholder="Score" value="${currentScores[name] ?? ""}" oninput="cleanScoreInput(this)">
+          <div class="tools"><input enterkeyhint="next" onkeydown="if(event.key==='Enter')advance(this)" id="score_${cssEscape(name)}" type="number" inputmode="numeric" min="0" step="1" placeholder="Score" value="${escapeHtml(currentScores[name] ?? state.draft?.[name] ?? "")}" oninput="cleanScoreInput(this);draft()"><button onclick="put(${index},0)">0 pt</button><button onclick="calculator(${index})">Cartes</button></div>
         `;
         wrap.appendChild(card);
       });
     }
 
     function cssEscape(value) {
-      return value.replace(/[^a-zA-Z0-9_-]/g, "_");
+      return state.players.indexOf(value);
     }
 
     function cleanScoreInput(input) {
@@ -1005,21 +1026,20 @@ function movePlayer(index, direction) {
         return;
       }
 
+      if(!validRound(scores,state.currentRound))return;
       state.scores[state.currentRound] = scores;
 
       if (editingRoundIndex !== null) {
-        saveState();
-
         const targetRound = returnRoundIndex;
         editingRoundIndex = null;
         returnRoundIndex = null;
-        state.currentRound = targetRound;
+        state.currentRound = targetRound;saveState();
 
         renderGame();
         return;
       }
 
-      if (state.currentRound === TRUMPS.length - 1) {
+      state.draft={};if (state.currentRound === TRUMPS.length - 1) {state.ended=Date.now();
         state.currentRound = TRUMPS.length;
         saveState();
         saveFinishedGameToHistory();
@@ -1057,20 +1077,7 @@ function movePlayer(index, direction) {
         .sort((a, b) => a.total - b.total || a.name.localeCompare(b.name, "fr"));
     }
 
-    function openScoresModal() {
-      const list = $("scoresList");
-      list.innerHTML = "";
-
-      getRanking().forEach((item, i) => {
-        const div = document.createElement("div");
-        div.className = "rank-item";
-        div.innerHTML = `<span>${i + 1}. ${item.name}</span><strong>${item.total} pts</strong>`;
-        list.appendChild(div);
-      });
-
-      $("scoresModal").classList.add("active");
-    }
-
+    function openScoresModal(){popup("Classement",board(state))}
     function closeScoresModal() {
       $("scoresModal").classList.remove("active");
     }
@@ -1106,8 +1113,6 @@ function movePlayer(index, direction) {
       returnRoundIndex = state.currentRound;
       editingRoundIndex = index;
       state.currentRound = index;
-
-      saveState();
       closeEditRoundModal();
       renderGame();
       showScreen("gameScreen");
@@ -1131,7 +1136,7 @@ function movePlayer(index, direction) {
     }
 
     function saveHistory(history) {
-      localStorage.setItem(HISTORY_KEY, JSON.stringify(history.slice(0, 30)));
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
     }
 
     function saveFinishedGameToHistory() {
@@ -1139,7 +1144,7 @@ function movePlayer(index, direction) {
       if (!ranking.length) return;
 
       const signature = JSON.stringify({
-        players: state.players,
+        started:state.started,players: state.players,
         scores: state.scores
       });
 
@@ -1156,7 +1161,7 @@ function movePlayer(index, direction) {
           minute: "2-digit"
         }),
         players: [...state.players],
-        winner: ranking[0].name,
+        winner: ranking.filter(x=>x.total===ranking[0].total).map(x=>x.name).join(" & "),
         winnerScore: ranking[0].total,
         ranking,
         signature
@@ -1181,8 +1186,8 @@ function movePlayer(index, direction) {
         const div = document.createElement("div");
         div.className = "rank-item";
         div.innerHTML = `
-          <span>${index + 1}. ${game.date}<br><strong>🏆 ${game.winner}</strong></span>
-          <strong>${game.winnerScore} pts</strong>
+          <span>${index + 1}. ${escapeHtml(game.date)}<br><strong>🏆 ${escapeHtml(game.winner)}</strong></span>
+          <strong>${escapeHtml(game.winnerScore)} pts</strong>
         `;
         wrap.appendChild(div);
       });
@@ -1200,7 +1205,7 @@ function renderAllScoresTable() {
   `;
 
   state.players.forEach(name => {
-    html += `<th style="text-align:center;border-bottom:2px solid #d9e2ec;padding:6px;">${name}</th>`;
+    html += `<th style="text-align:center;border-bottom:2px solid #d9e2ec;padding:6px;">${escapeHtml(name)}</th>`;
   });
 
   html += `</tr></thead><tbody>`;
@@ -1212,7 +1217,7 @@ function renderAllScoresTable() {
 
     state.players.forEach(name => {
       const score = round?.[name] ?? "";
-      html += `<td style="text-align:center;padding:6px;border-bottom:1px solid #d9e2ec;">${score}</td>`;
+      html += `<td style="text-align:center;padding:6px;border-bottom:1px solid #d9e2ec;">${escapeHtml(score)}</td>`;
     });
 
     html += `</tr>`;
@@ -1230,12 +1235,12 @@ function renderAllScoresTable() {
 
       const medals = ["🥇", "🥈", "🥉"];
 
-      ranking.slice(0, 3).forEach((item, i) => {
+      ranking.filter(x=>place(ranking,x)<4).forEach((item, i) => {
         const div = document.createElement("div");
         div.className = "podium-card";
         div.innerHTML = `
-          <div class="place">${medals[i]}</div>
-          <div class="name">${item.name}</div>
+          <div class="place">${medals[place(ranking,item)-1]}</div>
+          <div class="name">${escapeHtml(item.name)}</div>
           <div class="score">${item.total} points</div>
         `;
         podium.appendChild(div);
@@ -1247,12 +1252,12 @@ function renderAllScoresTable() {
       ranking.forEach((item, i) => {
         const div = document.createElement("div");
         div.className = "rank-item";
-        div.innerHTML = `<span>${i + 1}. ${item.name}</span><strong>${item.total} pts</strong>`;
+        div.innerHTML = `<span>${place(ranking,item)}. ${escapeHtml(item.name)}</span><strong>${item.total} pts</strong>`;
         final.appendChild(div);
       });
 
       renderHistory();
-      renderAllScoresTable();
+      renderAllScoresTable();$("recap").innerHTML=summary24()+board(state);
     }
 
     function openNewGameModal() {
@@ -1269,7 +1274,7 @@ function renderAllScoresTable() {
     }
 
     function newGame() {
-      localStorage.removeItem(STORAGE_KEY);
+      stopLive();localStorage.removeItem(STORAGE_KEY);
 
       state = {
         players: [],
@@ -1303,7 +1308,7 @@ $("startGameBtn").disabled = true;
       editingRoundIndex = null;
       returnRoundIndex = null;
 
-      localStorage.removeItem(STORAGE_KEY);
+      stopLive();localStorage.removeItem(STORAGE_KEY);
 
       $("playerCount").value = String(players.length);
       renderPlayerInputs();
@@ -1326,7 +1331,7 @@ $("startGameBtn").disabled = true;
       editingRoundIndex = null;
       returnRoundIndex = null;
 
-      localStorage.removeItem(STORAGE_KEY);
+      stopLive();localStorage.removeItem(STORAGE_KEY);
 
       $("playerCount").value = String(players.length);
       renderPlayerInputs();
@@ -1349,8 +1354,154 @@ $("startGameBtn").disabled = true;
       });
     });
 
+const panel=$('panel'),esc=escapeHtml,place=(a,x)=>1+a.findIndex(y=>y.total===x.total);
+function popup(title,html){
+ panel.innerHTML='<button style="float:right" onclick="panel.close()">Fermer</button><h2>'+esc(title)+'</h2>'+html;
+ if(!panel.open)panel.showModal();panel.scrollTop=0
+}
+const inputs=()=>[...document.querySelectorAll('#scoreInputs input')];
+function draft(){
+ if(editingRoundIndex!==null)return;
+ state.draft=Object.fromEntries(state.players.map(n=>[n,$('score_'+cssEscape(n)).value]));
+ saveState()
+}
+function advance(el=document.activeElement){
+ const a=inputs(),i=a.indexOf(el);
+ (a.slice(i+1).concat(a.slice(0,i+1)).find(x=>x.value==='')||$('nextRoundBtn')).focus()
+}
+function put(i,v){const el=inputs()[i];el.value=v;draft();advance(el)}
+function validRound(scores,r){
+ let cards=r+3,max=Math.min(cards,6)*50+Math.max(0,cards-6)*20;
+ for(let [n,v] of Object.entries(scores)){
+ if(v>max||v===1||v===2){showGameError(n+" · Score impossible, vérifie les cartes.");return false}
+ }
+ return Object.values(scores).includes(0)||confirm("Personne n’a zéro point. Valider quand même ?")
+}
+function calculator(i){
+ let r=state.currentRound,hand=[],values=TRUMPS.map((_,j)=>j===r?20:j+3).concat(50);
+ popup('Cartes restantes','<p></p><strong id="sum24"></strong><p id="hand"></p><div class="grid24"></div><div class="tools"><button id="undo">Annuler</button><button id="reset">Effacer</button><button class="primary" id="ok24">Valider</button></div>');
+ panel.querySelector('p').textContent=inputs()[i].closest('.score-card').querySelector('label').innerText;
+ const labels=[...TRUMPS,'Joker'],sum=()=>hand.reduce((a,j)=>a+values[j],0);
+ function refresh(){
+ $('sum24').textContent=sum()+' pts · '+hand.length+' / '+(r+3)+' cartes';
+ $('hand').textContent=hand.map(j=>labels[j]).join(' + ')||'Aucune carte';
+ panel.querySelectorAll('.grid24 button').forEach((b,j)=>b.disabled=hand.length>=r+3||hand.filter(x=>x===j).length>=(j===11?6:10))
+ }
+ labels.forEach((v,j)=>{let b=document.createElement('button');b.innerHTML=v+'<br><small>'+values[j]+' pts</small>';if(j===r||j===11)b.className='wild';b.onclick=()=>{hand.push(j);refresh()};panel.querySelector('.grid24').append(b)});
+ $('undo').onclick=()=>{hand.pop();refresh()};$('reset').onclick=()=>{hand=[];refresh()};$('ok24').onclick=()=>{panel.close();put(i,sum())};refresh()
+}
+function ranks(g,k=g.scores.length){
+ return g.players.map(name=>({name,total:g.scores.slice(0,k).reduce((a,r)=>a+Number(r?.[name]||0),0)})).sort((a,b)=>a.total-b.total)
+}
+function board(g){
+ const a=ranks(g),k=g.scores.length,prev=ranks(g,Math.max(0,k-1)),colors=['#126a62','#b23a50','#345acc','#955500','#793ab4','#006989','#343434'],max=Math.max(1,...a.map(x=>x.total));
+ let svg='',rows='';
+ a.forEach(x=>{
+ let c=colors[g.players.indexOf(x.name)],d=k>1?place(prev,prev.find(y=>y.name===x.name))-place(a,x):0,v=0;
+ let pts=g.scores.map((r,j)=>{v+=Number(r[x.name]);return (12+(j+1)*286/11)+','+(118-v*105/max)}).join(' ');
+ svg+='<polyline fill="none" stroke="'+c+'" stroke-width="2.5" points="12,118 '+pts+'"/>';
+ rows+='<div class="line24"><span style="color:'+c+'">'+place(a,x)+'. '+esc(x.name)+(d? (d>0?' ↑':' ↓')+Math.abs(d):'')+'</span><b>'+x.total+' pts '+(x.total>a[0].total?'(+'+(x.total-a[0].total)+')':'')+'</b></div>'
+ });
+ return rows+(k?'<svg class="chart24" viewBox="0 0 310 141">'+svg+TRUMPS.map((t,i)=>'<text y="135" x="'+(12+(i+1)*26)+'" font-size="10" text-anchor="middle">'+t.slice(0,2)+'</text>').join('')+'</svg><details><summary>Détail des '+k+' manches</summary>'+g.scores.map((r,i)=>'<p><b>'+TRUMPS[i]+'</b> · '+g.players.map(n=>esc(n)+' '+Number(r[n])).join(' / ')+'</p>').join('')+'</details>':'<p>En attente de la première manche</p>')
+}
+function summary24(){
+ let a=ranks(state),p=state.players,s=state.scores;
+ function best(label,fn){let vals=p.map(fn),m=Math.max(...vals);return '<p>'+label+' · '+p.filter((_,i)=>vals[i]===m).map(esc).join(', ')+' ('+m+')</p>'}
+ return (state.started?'Durée · '+Math.max(1,Math.round((state.ended-state.started)/60000))+' min':'')+best('Manches à zéro',n=>s.filter(r=>r[n]===0).length)+best('Plus forte pénalité',n=>Math.max(...s.map(r=>r[n])))+best('Places regagnées',n=>Math.max(...s.map((_,i)=>{let b=ranks(state,i+1);return place(b,b.find(x=>x.name===n))-place(a,a.find(x=>x.name===n))})))
+}
+function favs(){return JSON.parse(localStorage.getItem('cr24fav')||'[]')}
+function names(){return [...new Set([...favs(),...getHistory().flatMap(g=>g.players)])]}
+function refreshKnown(){$('known').innerHTML=names().map(n=>'<option value="'+esc(n)+'"></option>').join('')}
+function profiles(){
+ refreshKnown();let h=getHistory(),ns=names();
+ popup('Mes joueurs','<div class="tools"><button onclick="backup()">Exporter</button><button onclick="$(\'restore24\').click()">Restaurer</button><input id="restore24" hidden type="file" accept=".json" onchange="restore(this)"></div><p>Les favoris apparaissent en tête des suggestions de prénoms.</p><div id="people"></div><h3>Historique · '+h.length+'</h3><div id="past"></div>');
+ ns.forEach(n=>{
+ const games=h.filter(g=>g.players.includes(n)),scores=games.map(g=>g.ranking.find(x=>x.name===n).total),wins=games.filter((g,i)=>scores[i]===g.ranking[0].total).length;
+ let el=document.createElement('div');el.className='line24';el.innerHTML='<details><summary>'+esc(n)+' · '+wins+'/'+games.length+' victoires</summary>'+(games.length?'<p>'+Math.round(100*wins/games.length)+' % · Moyenne '+(scores.reduce((a,b)=>a+b,0)/scores.length).toFixed(1)+' · Min '+Math.min(...scores)+' · Max '+Math.max(...scores)+'</p>'+ns.filter(o=>o!==n).map(o=>{let vs=games.filter(g=>g.players.includes(o));return vs.length?'<p>Devant '+esc(o)+' · '+vs.filter(g=>g.ranking.find(x=>x.name===n).total<g.ranking.find(x=>x.name===o).total).length+'/'+vs.length+'</p>':''}).join(''):'')+'</details><button aria-label="Favori">'+(favs().includes(n)?'★':'☆')+'</button>';
+ el.lastChild.onclick=()=>{let f=favs();localStorage.setItem('cr24fav',JSON.stringify(f.includes(n)?f.filter(v=>v!==n):[n,...f]));profiles()};$('people').append(el)
+ });
+ h.forEach(g=>{let el=document.createElement('details');el.innerHTML='<summary>'+esc(g.date)+' · '+g.ranking.filter(x=>x.total===g.ranking[0].total).map(x=>esc(x.name)).join(' & ')+'</summary>';el.ontoggle=()=>{if(el.open&&el.children.length===1)el.insertAdjacentHTML('beforeend','<div>'+board(JSON.parse(g.signature))+'</div>')};$('past').append(el)})
+}
+function download(file){let a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)}
+function backup(){download(new File([JSON.stringify({history:getHistory(),favorites:favs(),game:loadState()})],'cinq-rois.json',{type:'application/json'}))}
+function valid(g){return Array.isArray(g.players)&&g.players.length>=2&&g.players.length<=7&&g.players.every(n=>typeof n==='string'&&n.length&&!(n in Object.prototype))&&Array.isArray(g.scores)&&g.scores.length<=11&&g.scores.every(r=>g.players.every(n=>Number.isSafeInteger(r[n])&&r[n]>=0))}
+async function restore(input){
+ try{
+ const {history,favorites,game}=JSON.parse(await input.files[0].text());
+ if(!favorites.every(n=>typeof n==='string')||!history.every(g=>{let a=JSON.parse(g.signature);return valid(a)&&a.scores.length===11&&JSON.stringify(a.players)===JSON.stringify(g.players)&&g.players.every(n=>g.ranking.some(x=>x.name===n&&Number.isInteger(x.total)))})||game&&(!valid(game)||game.currentRound!==game.scores.length||game.playOrder.length!==game.players.length||!game.players.every(n=>game.playOrder.includes(n))))throw Error();
+ if(!confirm("Remplacer les parties et favoris de ce téléphone par la sauvegarde ?"))return;
+ saveHistory(history);localStorage.setItem('cr24fav',JSON.stringify(favorites));if(game)localStorage.setItem(STORAGE_KEY,JSON.stringify(game));else localStorage.removeItem(STORAGE_KEY);location.reload()
+ }catch{alert("Import impossible. Vérifie le fichier et l’espace disponible.")}
+}
+async function shareImage(){
+ let c=document.createElement('canvas'),x=c.getContext('2d'),a=getRanking();c.width=900;c.height=270+a.length*95;
+ x.fillStyle='#10294a';x.fillRect(0,0,c.width,c.height);x.fillStyle='#f8cf78';x.font='bold 54px sans-serif';x.fillText('♛  Les Cinq Rois',55,90);x.font='30px sans-serif';x.fillText('Classement final   /   '+new Date(state.ended||Date.now()).toLocaleDateString('fr-FR'),55,150);
+ a.forEach((v,i)=>{x.fillStyle=place(a,v)===1?'#f8cf78':'white';x.font='bold 40px sans-serif';x.fillText(place(a,v)+'.  '+v.name,55,245+i*95,560);x.fillText(v.total+' pts',650,245+i*95)});
+ const f=new File([await new Promise(r=>c.toBlob(r))],'Cinq-Rois.png',{type:'image/png'});
+ try{if(navigator.canShare?.({files:[f]}))return await navigator.share({files:[f]})}catch(e){if(e.name==='AbortError')return}download(f)
+}
+let host=null,guests=new Set();
+function lib(name,url,hash){
+ if(window[name])return Promise.resolve();
+ return new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/'+url;s.crossOrigin='anonymous';s.integrity='sha384-'+hash;s.onload=ok;s.onerror=no;document.head.append(s)})
+}
+const peerLib=()=>lib('Peer','peerjs@1.5.5/dist/peerjs.min.js','x0YgkOr/3UOZP2CRDxGW9e0Q+2Qjyr3uJrm4xU32Y7ZCNAo7Cc7bjhrZMi/dwczu');
+function broadcast(){
+ if(!host)return;
+ for(let c of guests)if(c.open)c.send({players:state.players,scores:state.scores})
+}
+function stopLive(){host?.destroy();host=null;guests.clear()}
+function live(){
+ if(host?.open)return showQR();
+ popup('Spectateurs','<p>Les personnes disposant du lien verront les prénoms et les manches validées. Garde cette page ouverte. Internet requis pour la connexion via PeerJS.</p><button class="primary" onclick="startLive()">Créer un QR code temporaire</button> <button onclick="snapshot24()">QR du classement actuel (fixe)</button>')
+}
+async function startLive(){
+ popup('Connexion…','<p>Création du direct…</p>');
+ try{
+ await Promise.all([peerLib(),lib('qrcode','qrcode-generator@1.4.4/qrcode.js','8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k')]);
+ stopLive();const p=host=new Peer(crypto.randomUUID());
+ const failed=()=>{if(host===p){stopLive();popup('Direct indisponible','Vérifie Internet puis réessaie. Les scores restent disponibles.')}};
+ p.on('error',failed);setTimeout(()=>{if(!p.open)failed()},15000);
+ p.on('open',showQR);
+ p.on('connection',c=>{c.on('open',()=>{guests.add(c);broadcast()});c.on('close',()=>guests.delete(c))})
+ }catch{stopLive();popup('Direct indisponible','Le service de connexion est inaccessible. Réessaie en ligne.')}
+}
+function showQR(){
+ const link=location.href.split('#')[0]+'#live='+host.id,q=qrcode(0,'M');q.addData(link);q.make();
+ popup('Direct',q.createSvgTag({scalable:true})+'<p>Scanner pour suivre la partie. Garde cette page ouverte.</p><input readonly id="link24"><div class="tools"><button onclick="navigator.clipboard.writeText($(\'link24\').value)">Copier le lien</button><button onclick="stopLive();panel.close()">Arrêter le direct</button></div>');
+ $('link24').value=link
+}
+async function watch(){
+ if(location.hash.startsWith('#score='))return readSnapshot();
+ if(!/^#live=[a-f0-9-]{36}$/.test(location.hash))return;
+ document.body.innerHTML='<main style="color:white;max-width:500px;margin:auto;padding:20px"><h2>Cinq Rois · Direct</h2><p id="status24">Connexion…</p><div id="view24" style="color:#10294a" class="card"></div><button class="chip" onclick="location.reload()">Reconnecter</button></main>';
+ const fail=()=>{$('status24').textContent='Direct interrompu ou terminé · Dernier relevé'};
+ try{
+ await peerLib();const p=new Peer(crypto.randomUUID());p.on('error',fail);let received=false;setTimeout(()=>{if(!received)fail()},18000);
+ p.on('open',()=>{let c=p.connect(location.hash.slice(6),{reliable:true});c.on('error',fail);c.on('close',fail);
+ c.on('data',g=>{if(!valid(g))return;received=true;$('status24').textContent=g.scores.length===11?'Classement final':'Manche '+(g.scores.length+1)+' / 11';$('view24').innerHTML=board(g)})})
+ }catch{fail()}
+}
+async function snapshot24(){
+ try{
+ await lib('qrcode','qrcode-generator@1.4.4/qrcode.js','8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE\/NIAkl9z2k');
+ let data=[state.players,state.scores.map(r=>state.players.map(n=>r[n]))];
+ const link=location.href.split('#')[0]+'#score='+btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(data))));
+ let q=qrcode(0,'M');q.addData(link);q.make();
+ popup('Classement fixe',q.createSvgTag({scalable:true})+'<p>Ce lien contient les prénoms et les scores actuels. Il ne se met pas à jour.</p><input readonly id="link24">');$('link24').value=link
+ }catch{popup('QR indisponible','Vérifie la connexion Internet.')}
+}
+function readSnapshot(){
+ try{
+ let [players,rows]=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(location.hash.slice(7)),c=>c.charCodeAt(0))));
+ const g={players,scores:rows.map(r=>Object.fromEntries(players.map((n,i)=>[n,r[i]])))};
+ if(!valid(g))throw Error();
+ document.body.innerHTML='<main class="card" style="max-width:500px;margin:20px auto"><h2>Classement partagé</h2><p>Résultat fixe · '+rows.length+' / 11 manches</p>'+board(g)+'</main>'
+ }catch{alert('Lien incomplet ou invalide')}
+}
+
     renderPlayerInputs();
-    updateResumeButton();
+    updateResumeButton();refreshKnown();watch();
 
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
@@ -1362,3 +1513,4 @@ $("startGameBtn").disabled = true;
   </script>
 </body>
 </html>
+
