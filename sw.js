@@ -1,4 +1,4 @@
-const key='cinq-rois-2.6.0';
+const key='cinq-rois-2.6.1';
 const files=['./','./index.html','./manifest.json','./home.png?v=2'];
 self.oninstall=e=>e.waitUntil(caches.open(key).then(c=>c.addAll(files)).then(()=>self.skipWaiting()));
 self.onactivate=e=>e.waitUntil((async()=>{

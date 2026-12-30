@@ -533,7 +533,7 @@ input:focus,select:focus,button:focus-visible{outline:3px solid #ffcc43;outline-
 .badge{width:26px;height:26px;border-radius:50%;border:0;background:#e4f2ff;color:#075b91;font-size:14px}
 .move-btn{background:#e8f4ff!important;border:0!important;box-shadow:none!important;color:#08598c!important;height:44px!important}
 #setupScreen .tools{font-size:14px;min-height:40px;font-weight:600}
-#fixed{accent-color:#086fa3}
+
 .round-header{display:flex;gap:10px;justify-content:space-between;align-items:center;background:linear-gradient(115deg,#07355f,#085386);padding:15px 18px;border:1px solid #ffffff42;border-radius:20px;box-shadow:0 6px 14px #00264830}
 .info-box{border:none;background:none;box-shadow:none;padding:0;text-align:left}
 .info-box small{font-size:11px;letter-spacing:1.6px;color:#bcddf9;font-weight:750}
@@ -592,7 +592,7 @@ dialog:not(#reveal)>button:first-child{margin-left:8px}
       <div class="actions">
         <button class="btn" onclick="goSetup()"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4L20 12 6 20Z"/></svg>Lancer une partie</button><button class="btn secondary" onclick="profiles()"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11A9 9 0 1 1 5 18M3 5v6h6M12 7v5l4 2"/></svg>Profils et historique</button>
         <button id="resumeBtn" class="btn secondary" onclick="chooseGame()" style="display:none;"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16M13 5l7 7-7 7"/></svg><span id="resumeTitle">Reprendre la partie</span></button><button class="receive26" onclick="receiveLink()">Recevoir une partie</button>
-      </div><span class="version">V2.6.0</span>
+      </div><span class="version">V2.6.1</span>
     </section>
 
     <section id="setupScreen" class="screen">
@@ -616,7 +616,7 @@ dialog:not(#reveal)>button:first-child{margin-left:8px}
         </div>
 
         <div class="warning">Inscris les joueurs dans le sens des aiguilles d’une montre autour de la table.</div>
-        <label class="tools"><input type="checkbox" id="fixed"> Saisie dans l’ordre fixe de la table</label><div id="playersInputs" class="players-list"></div>
+        <div id="playersInputs" class="players-list"></div>
         <div id="setupError" class="error"></div>
 
         <div id="selectedFirstPlayerCard" class="card soft" style="display:none;margin-top:14px;">
@@ -3342,7 +3342,7 @@ function movePlayer(index, direction) {
 
     function startGame() {
       state.id=fresh();delete state.rev;delete state.ended;
-      state.fixed=$("fixed").checked;state.started=Date.now();state.draft={};
+      state.started=Date.now();state.draft={};
       if (!state.playOrder.length) {
         showSetupError("Il faut d’abord définir le premier joueur.");
         return;
@@ -3386,7 +3386,7 @@ function movePlayer(index, direction) {
 
       $("progress24").value=round+1;
       $("info24").textContent=(editingRoundIndex!==null?"Correction · ":"")+ (round+3)+" cartes · Donneur : "+rotatedOrder.at(-1);
-      (state.fixed?state.players:rotatedOrder).forEach((name, index) => {
+      rotatedOrder.forEach((name, index) => {
         const card = document.createElement("div");
         card.className = "score-card";
         card.innerHTML = `
@@ -3890,8 +3890,8 @@ function checkpoint(){
  if(restoring)return;
  try{
  const screen=document.querySelector('.screen.active').id;
- const v={screen,id:state.id,rev:state.rev,y:scrollY,focus:document.activeElement?.id};
- if(screen==='setupScreen')Object.assign(v,{players:getSetupPlayers(),fixed:$('fixed').checked,order:state.playOrder,first:state.firstPlayerIndex});
+ const v={rotating:true,screen,id:state.id,rev:state.rev,y:scrollY,focus:document.activeElement?.id};
+ if(screen==='setupScreen')Object.assign(v,{players:getSetupPlayers(),order:state.playOrder,first:state.firstPlayerIndex});
  if(screen==='gameScreen'){
  if(editingRoundIndex!==null){v.edit=editingRoundIndex;v.fields=inputs().map(el=>el.value)}
  if(panel.open&&$('sum24'))v.calc=calcView;
@@ -3907,13 +3907,18 @@ function resumeView(){
  restoring=true;
  try{
  if(v.screen==='setupScreen'){
- $('playerCount').value=v.players.length;goSetup();state.players=v.players;renderPlayerInputs();$('fixed').checked=v.fixed;
+ $('playerCount').value=v.players.length;goSetup();state.players=v.players;renderPlayerInputs();
  if(v.order?.length){state.playOrder=v.order;state.firstPlayerIndex=v.first;renderSelectedFirstPlayer();$('startGameBtn').disabled=false}
  }else{
  const g=slot(v.id)||loadState();
  if(!g||g.id!==v.id)return;
  resumeGame(g);
  if(v.rev===g.rev&&g.currentRound<11){
+ if(!v.rotating && g.fixed){
+ const order=rotatePlayers(g.playOrder,(v.edit??g.currentRound)%g.players.length);
+ if(v.fields)v.fields=order.map(n=>v.fields[g.players.indexOf(n)]);
+ if(v.calc)v.calc.i=order.indexOf(g.players[v.calc.i]);
+ }
  if(v.edit!=null){editRound(v.edit);inputs().forEach((el,i)=>el.value=v.fields[i])}
  if(v.calc)calculator(v.calc.i,v.calc.hand);
  else if(v.scores)popup('Scores validés',board(state));
@@ -3939,7 +3944,7 @@ function listTables(){
 }
 function pack(g){
  const p=g.players;
- const raw=JSON.stringify([p,g.playOrder.map(n=>p.indexOf(n)),g.fixed?1:0,g.started||Date.now(),g.scores.map(r=>p.map(n=>r[n])),p.map(n=>g.draft?.[n]??'')]);
+ const raw=JSON.stringify([p,g.playOrder.map(n=>p.indexOf(n)),0,g.started||Date.now(),g.scores.map(r=>p.map(n=>r[n])),p.map(n=>g.draft?.[n]??'')]);
  return btoa(String.fromCharCode(...new TextEncoder().encode(raw))).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'')
 }
 function unpack(s){
@@ -3948,7 +3953,7 @@ function unpack(s){
  const arr=(x,len)=>Array.isArray(x)&&x.length===len;
  if(!Array.isArray(p)||p.length<2||p.length>7||!p.every(n=>typeof n==='string'&&n.trim()&&n.length<=100&&!(n in Object.prototype))||new Set(p.map(n=>n.toLowerCase())).size!==p.length||!arr(order,p.length)||!p.every((_,i)=>order.includes(i))||!Number.isSafeInteger(t)||t<0||t>8640000000000000||!Array.isArray(rows)||rows.length>10||!rows.every(r=>arr(r,p.length)&&r.every(x=>Number.isInteger(x)&&x>=0&&x<=10000))||!arr(d,p.length)||!d.every(x=>typeof x==='string'&&/^\d{0,6}$/.test(x)))throw Error();
  const map=r=>Object.fromEntries(p.map((n,i)=>[n,r[i]]));
- return {players:p,playOrder:order.map(i=>p[i]),fixed:f===1,firstPlayerIndex:order[0],started:t,scores:rows.map(map),draft:map(d),currentRound:rows.length}
+ return {players:p,playOrder:order.map(i=>p[i]),firstPlayerIndex:order[0],started:t,scores:rows.map(map),draft:map(d),currentRound:rows.length}
 }
 function sendGame(){
  if(editingRoundIndex!==null){alert('Termine la correction avant le transfert.');return}
