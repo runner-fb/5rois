@@ -491,7 +491,7 @@ progress{width:100%;accent-color:#147d69}
       </div>
 
       <div class="actions">
-        <button class="btn" onclick="goSetup()">Lancer une partie</button><button class="btn secondary" onclick="profiles()">Profils et historique · V2.4</button>
+        <button class="btn" onclick="goSetup()">Lancer une partie</button><button class="btn secondary" onclick="profiles()">Profils et historique · V2.4.1</button>
         <button id="resumeBtn" class="btn secondary" onclick="resumeGame()" style="display:none;">Reprendre la partie</button>
       </div>
     </section>
@@ -539,7 +539,6 @@ progress{width:100%;accent-color:#147d69}
       <div class="topbar">
         <button class="tiny-btn" onclick="openNewGameModal()">Nouvelle</button>
         <h1>Partie</h1>
-        <button class="tiny-btn" onclick="openScoresModal()">Scores</button>
       </div>
 
       <div class="round-header">
@@ -554,7 +553,7 @@ progress{width:100%;accent-color:#147d69}
       </div>
 
       <div class="card soft">
-        <p class="hint">Premier joueur : <strong id="firstPlayerLabel"></strong></p><div id="info24" class="hint"></div><progress id="progress24" max="11"></progress><div class="tools"><button onclick="live()">Direct · QR</button><button onclick="advance()">Joueur suivant →</button></div>
+        <p class="hint">Premier joueur : <strong id="firstPlayerLabel"></strong></p><div id="info24" class="hint"></div><progress id="progress24" max="11"></progress><div class="tools"><button onclick="advance()">Joueur suivant →</button></div>
         <button class="link-btn" onclick="openEditRoundModal()">Modifier une manche</button>
       </div>
 
@@ -581,7 +580,7 @@ progress{width:100%;accent-color:#147d69}
 
       <div class="card soft">
         <h2 style="margin-top:0;color:var(--bg-dark);">Classement complet</h2>
-        <div id="recap" class="card"></div><div class="tools"><button onclick="shareImage()">Partager l’image</button><button onclick="profiles()">Statistiques</button><button onclick="live()">Direct · QR</button></div><div id="finalRanking" class="order-list"></div>
+        <div id="recap" class="card"></div><div class="tools"><button onclick="shareImage()">Partager l’image</button><button onclick="profiles()">Statistiques</button></div><div id="finalRanking" class="order-list"></div>
       </div>
 
       <div class="card soft">
@@ -620,14 +619,6 @@ progress{width:100%;accent-color:#147d69}
 <button id="modalStartBtn" class="btn green" onclick="startGame()" style="display:none;">Lancer la partie</button>
 <button class="btn ghost" onclick="closeRandomModal()">Fermer</button>
       </div>
-    </div>
-  </div>
-
-  <div id="scoresModal" class="modal-backdrop">
-    <div class="modal">
-      <h2>Scores provisoires</h2>
-      <div id="scoresList" class="order-list"></div>
-      <button class="btn ghost" onclick="closeScoresModal()" style="margin-top:14px;">Fermer</button>
     </div>
   </div>
 
@@ -677,7 +668,7 @@ progress{width:100%;accent-color:#147d69}
     }
 
     function saveState() {
-      try{localStorage.setItem(STORAGE_KEY, JSON.stringify(state));}catch{alert("Sauvegarde impossible. Vérifie le stockage disponible.");}broadcast();
+      try{localStorage.setItem(STORAGE_KEY, JSON.stringify(state));}catch{alert("Sauvegarde impossible. Vérifie le stockage disponible.");}
       updateResumeButton();
     }
 
@@ -929,7 +920,7 @@ function movePlayer(index, direction) {
     function startGame() {
       const prior=loadState();
       if(prior && prior.currentRound<11 && !confirm("Remplacer la partie en cours ?"))return;
-      stopLive();state.fixed=$("fixed").checked;state.started=Date.now();state.draft={};
+      state.fixed=$("fixed").checked;state.started=Date.now();state.draft={};
       if (!state.playOrder.length) {
         showSetupError("Il faut d’abord définir le premier joueur.");
         return;
@@ -1075,11 +1066,6 @@ function movePlayer(index, direction) {
       return Object.entries(totals)
         .map(([name, total]) => ({ name, total }))
         .sort((a, b) => a.total - b.total || a.name.localeCompare(b.name, "fr"));
-    }
-
-    function openScoresModal(){popup("Classement",board(state))}
-    function closeScoresModal() {
-      $("scoresModal").classList.remove("active");
     }
 
     function openEditRoundModal() {
@@ -1274,7 +1260,7 @@ function renderAllScoresTable() {
     }
 
     function newGame() {
-      stopLive();localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(STORAGE_KEY);
 
       state = {
         players: [],
@@ -1308,7 +1294,7 @@ $("startGameBtn").disabled = true;
       editingRoundIndex = null;
       returnRoundIndex = null;
 
-      stopLive();localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(STORAGE_KEY);
 
       $("playerCount").value = String(players.length);
       renderPlayerInputs();
@@ -1331,7 +1317,7 @@ $("startGameBtn").disabled = true;
       editingRoundIndex = null;
       returnRoundIndex = null;
 
-      stopLive();localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(STORAGE_KEY);
 
       $("playerCount").value = String(players.length);
       renderPlayerInputs();
@@ -1440,68 +1426,8 @@ async function shareImage(){
  const f=new File([await new Promise(r=>c.toBlob(r))],'Cinq-Rois.png',{type:'image/png'});
  try{if(navigator.canShare?.({files:[f]}))return await navigator.share({files:[f]})}catch(e){if(e.name==='AbortError')return}download(f)
 }
-let host=null,guests=new Set();
-function lib(name,url,hash){
- if(window[name])return Promise.resolve();
- return new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/'+url;s.crossOrigin='anonymous';s.integrity='sha384-'+hash;s.onload=ok;s.onerror=no;document.head.append(s)})
-}
-const peerLib=()=>lib('Peer','peerjs@1.5.5/dist/peerjs.min.js','x0YgkOr/3UOZP2CRDxGW9e0Q+2Qjyr3uJrm4xU32Y7ZCNAo7Cc7bjhrZMi/dwczu');
-function broadcast(){
- if(!host)return;
- for(let c of guests)if(c.open)c.send({players:state.players,scores:state.scores})
-}
-function stopLive(){host?.destroy();host=null;guests.clear()}
-function live(){
- if(host?.open)return showQR();
- popup('Spectateurs','<p>Les personnes disposant du lien verront les prénoms et les manches validées. Garde cette page ouverte. Internet requis pour la connexion via PeerJS.</p><button class="primary" onclick="startLive()">Créer un QR code temporaire</button> <button onclick="snapshot24()">QR du classement actuel (fixe)</button>')
-}
-async function startLive(){
- popup('Connexion…','<p>Création du direct…</p>');
- try{
- await Promise.all([peerLib(),lib('qrcode','qrcode-generator@1.4.4/qrcode.js','8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k')]);
- stopLive();const p=host=new Peer(crypto.randomUUID());
- const failed=()=>{if(host===p){stopLive();popup('Direct indisponible','Vérifie Internet puis réessaie. Les scores restent disponibles.')}};
- p.on('error',failed);setTimeout(()=>{if(!p.open)failed()},15000);
- p.on('open',showQR);
- p.on('connection',c=>{c.on('open',()=>{guests.add(c);broadcast()});c.on('close',()=>guests.delete(c))})
- }catch{stopLive();popup('Direct indisponible','Le service de connexion est inaccessible. Réessaie en ligne.')}
-}
-function showQR(){
- const link=location.href.split('#')[0]+'#live='+host.id,q=qrcode(0,'M');q.addData(link);q.make();
- popup('Direct',q.createSvgTag({scalable:true})+'<p>Scanner pour suivre la partie. Garde cette page ouverte.</p><input readonly id="link24"><div class="tools"><button onclick="navigator.clipboard.writeText($(\'link24\').value)">Copier le lien</button><button onclick="stopLive();panel.close()">Arrêter le direct</button></div>');
- $('link24').value=link
-}
-async function watch(){
- if(location.hash.startsWith('#score='))return readSnapshot();
- if(!/^#live=[a-f0-9-]{36}$/.test(location.hash))return;
- document.body.innerHTML='<main style="color:white;max-width:500px;margin:auto;padding:20px"><h2>Cinq Rois · Direct</h2><p id="status24">Connexion…</p><div id="view24" style="color:#10294a" class="card"></div><button class="chip" onclick="location.reload()">Reconnecter</button></main>';
- const fail=()=>{$('status24').textContent='Direct interrompu ou terminé · Dernier relevé'};
- try{
- await peerLib();const p=new Peer(crypto.randomUUID());p.on('error',fail);let received=false;setTimeout(()=>{if(!received)fail()},18000);
- p.on('open',()=>{let c=p.connect(location.hash.slice(6),{reliable:true});c.on('error',fail);c.on('close',fail);
- c.on('data',g=>{if(!valid(g))return;received=true;$('status24').textContent=g.scores.length===11?'Classement final':'Manche '+(g.scores.length+1)+' / 11';$('view24').innerHTML=board(g)})})
- }catch{fail()}
-}
-async function snapshot24(){
- try{
- await lib('qrcode','qrcode-generator@1.4.4/qrcode.js','8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE\/NIAkl9z2k');
- let data=[state.players,state.scores.map(r=>state.players.map(n=>r[n]))];
- const link=location.href.split('#')[0]+'#score='+btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(data))));
- let q=qrcode(0,'M');q.addData(link);q.make();
- popup('Classement fixe',q.createSvgTag({scalable:true})+'<p>Ce lien contient les prénoms et les scores actuels. Il ne se met pas à jour.</p><input readonly id="link24">');$('link24').value=link
- }catch{popup('QR indisponible','Vérifie la connexion Internet.')}
-}
-function readSnapshot(){
- try{
- let [players,rows]=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(location.hash.slice(7)),c=>c.charCodeAt(0))));
- const g={players,scores:rows.map(r=>Object.fromEntries(players.map((n,i)=>[n,r[i]])))};
- if(!valid(g))throw Error();
- document.body.innerHTML='<main class="card" style="max-width:500px;margin:20px auto"><h2>Classement partagé</h2><p>Résultat fixe · '+rows.length+' / 11 manches</p>'+board(g)+'</main>'
- }catch{alert('Lien incomplet ou invalide')}
-}
-
     renderPlayerInputs();
-    updateResumeButton();refreshKnown();watch();
+    updateResumeButton();refreshKnown();
 
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
