@@ -580,10 +580,28 @@ dialog:not(#reveal)>button:first-child{margin-left:8px}
 #panel summary{overflow-wrap:anywhere}
 @media(max-width:355px){body{padding:0 9px}#scoreInputs .score-card{grid-template-columns:1fr}.topbar h1{font-size:19px}.tiny-btn{padding:7px 9px}.card{padding:12px}}
 @media(max-height:600px){#homeScreen{gap:12px}.home-image{max-height:32svh}}
-#qr26{max-width:380px;margin:auto}#qr26 svg{display:block;width:100%;height:auto}#gameScreen .pass26{display:flex;justify-content:space-between;gap:8px}#gameScreen .pass26 button{flex:1}#resumeBtn{font-size:16px!important}#homeScreen .receive26{color:white;text-decoration:underline;text-underline-offset:4px;background:none;min-height:44px;font-weight:650}</style></head>
+#qr26{max-width:380px;margin:auto}#qr26 svg{display:block;width:100%;height:auto}#gameScreen .pass26{display:flex;justify-content:space-between;gap:8px}#gameScreen .pass26 button{flex:1}#resumeBtn{font-size:16px!important}#homeScreen .receive26{color:white;text-decoration:underline;text-underline-offset:4px;background:none;min-height:44px;font-weight:650}
+#gameScreen .topbar{gap:5px}
+#gameScreen .topbar button{padding:8px clamp(7px,2.7vw,15px);min-height:44px}
+#gameScreen .transfer{background:#ffda69;color:#12355a;display:flex;align-items:center;gap:7px;border-color:#ffe59c}
+#gameScreen .round-header{display:grid;grid-template-columns:1.15fr 1fr 1fr;gap:9px;padding:12px 14px}
+#gameScreen .info-box{text-align:center}
+#gameScreen .info-box:nth-child(2){border-left:1px solid #ffffff44}
+#gameScreen .info-box:nth-child(3){background:#fff8df;border:2px solid #ffcf54;border-radius:12px;transform:rotate(3deg);padding:5px 2px}
+#gameScreen .info-box:nth-child(3) small{color:#785110}
+#gameScreen #progress24{grid-column:1/-1;width:100%;max-width:none;margin:2px 0 0}
+.roles{display:grid;grid-template-columns:1fr 1fr;background:#ecf7ff;border-radius:16px;padding:11px 0;text-align:center;color:#07365a}
+.roles div{padding:0 6px;overflow-wrap:anywhere;min-width:0}
+.roles div+div{border-left:1px solid #b5d3e6}
+.roles small{display:block;color:#385d78;font-size:13px;font-weight:600;margin-bottom:3px}
+.roles strong{font-size:17px}
+#gameScreen .pass26 button{padding:8px 4px;min-height:44px;font-size:13px}
+#update26{background:#ffda69;border-radius:12px;padding:12px;margin:12px auto 0;color:#07365a;font-weight:700}
+@media(max-width:350px){#gameScreen .topbar button{font-size:13px;padding:7px}#gameScreen .transfer svg{display:none}.info-box small{letter-spacing:.5px;font-size:10px}}
+</style></head>
 
 <body>
-  <main class="app">
+  <main class="app"><button hidden id="update26" onclick="checkpoint();location.reload()">Mise à jour disponible · Actualiser</button>
     <section id="homeScreen" class="screen hero active">
       <div class="eyebrow">Compteur de points</div><div class="card home-card">
         <img class="home-image" src="home.png?v=2" alt="Cinq Rois">
@@ -592,7 +610,7 @@ dialog:not(#reveal)>button:first-child{margin-left:8px}
       <div class="actions">
         <button class="btn" onclick="goSetup()"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4L20 12 6 20Z"/></svg>Lancer une partie</button><button class="btn secondary" onclick="profiles()"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11A9 9 0 1 1 5 18M3 5v6h6M12 7v5l4 2"/></svg>Profils et historique</button>
         <button id="resumeBtn" class="btn secondary" onclick="chooseGame()" style="display:none;"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16M13 5l7 7-7 7"/></svg><span id="resumeTitle">Reprendre la partie</span></button><button class="receive26" onclick="receiveLink()">Recevoir une partie</button>
-      </div><span class="version">V2.6.1</span>
+      </div><span class="version">V2.6.2</span>
     </section>
 
     <section id="setupScreen" class="screen">
@@ -637,32 +655,26 @@ dialog:not(#reveal)>button:first-child{margin-left:8px}
     <section id="gameScreen" class="screen">
       <div class="topbar">
         <button class="tiny-btn" onclick="openNewGameModal()">Nouvelle</button>
-        <h1>Partie</h1><button class="tiny-btn" onclick="popup('Scores validés',board(state))">Scores</button>
+        <button class="tiny-btn transfer" onclick="sendGame()"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 16 16" fill="currentColor"><path fill-rule="evenodd" d="M0 0h7v7H0zM2 2v3h3V2zM9 0h7v7H9zM11 2v3h3V2zM0 9h7v7H0zM2 11v3h3v-3zM9 9h3v3H9zM14 9h2v5h-2zM9 14h5v2H9z"/></svg>Transférer</button>
+        <button class="tiny-btn" onclick="popup('Scores validés',board(state))">Scores</button>
       </div>
-
       <div class="round-header">
-        <div class="info-box">
-          <small>Manche</small>
-          <strong id="roundLabel">1 / 11</strong><progress id="progress24" max="11" aria-label="Manche en cours"></progress>
-        </div>
-        <div class="info-box">
-          <small>Atout</small>
-          <strong id="trumpLabel">3</strong>
-        </div>
+        <div class="info-box"><small id="roundMode">Manche</small><strong id="roundLabel"></strong></div>
+        <div class="info-box"><small>Cartes</small><strong id="cardCount"></strong></div>
+        <div class="info-box"><small>Atout</small><strong id="trumpLabel"></strong></div>
+        <progress id="progress24" max="11" aria-label="Manche en cours"></progress>
       </div>
-
-      <div class="card soft">
-        <div><p class="hint">Premier joueur : <strong id="firstPlayerLabel"></strong></p><div id="info24" class="hint"></div></div>
-        <button class="link-btn" onclick="openEditRoundModal()">Modifier une manche</button>
+      <div class="roles">
+        <div><small>Donneur</small><strong id="dealer"></strong></div>
+        <div><small>Premier joueur</small><strong id="firstPlayerLabel"></strong></div>
       </div>
-
       <div id="scoreInputs" class="players-list"></div>
       <div id="gameError" class="error"></div>
 
       <div class="actions">
         <button id="nextRoundBtn" class="btn" onclick="validateRound()">Manche suivante</button>
         <button id="returnToGameBtn" class="btn green" onclick="returnToCurrentRound()" style="display:none;">Retour sans enregistrer</button>
-      </div><div class="pass26"><button class="tiny-btn" onclick="goHome()">Mettre en pause</button><button class="tiny-btn" onclick="sendGame()">Transférer</button></div>
+      </div><div class="pass26"><button class="tiny-btn" onclick="goHome()">Mettre en pause</button><button class="tiny-btn" onclick="openEditRoundModal()">Modifier une manche</button></div>
     </section>
 
     <section id="finalScreen" class="screen">
@@ -3385,7 +3397,9 @@ function movePlayer(index, direction) {
       wrap.innerHTML = "";
 
       $("progress24").value=round+1;
-      $("info24").textContent=(editingRoundIndex!==null?"Correction · ":"")+ (round+3)+" cartes · Donneur : "+rotatedOrder.at(-1);
+      $("cardCount").textContent=round+3;
+      $("dealer").textContent=rotatedOrder.at(-1);
+      $("roundMode").textContent=editingRoundIndex!==null?"Correction":"Manche";
       rotatedOrder.forEach((name, index) => {
         const card = document.createElement("div");
         card.className = "score-card";
@@ -4003,7 +4017,16 @@ function boot26(){
 
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
-        navigator.serviceWorker.register("sw.js").catch(err => {
+        const initial=navigator.serviceWorker.controller;
+        navigator.serviceWorker.addEventListener("controllerchange",()=>{
+          if(initial && navigator.serviceWorker.controller!==initial)$("update26").hidden=false;
+        });
+        navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(reg=>{
+          let last=Date.now();
+          document.addEventListener("visibilitychange",()=>{
+            if(!document.hidden&&Date.now()-last>60000){last=Date.now();reg.update().catch(()=>{})}
+          })
+        }).catch(err => {
           console.warn("Service worker non enregistré", err);
         });
       });

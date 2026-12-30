@@ -1,4 +1,4 @@
-const key='cinq-rois-2.6.1';
+const key='cinq-rois-2.6.2';
 const files=['./','./index.html','./manifest.json','./home.png?v=2'];
 self.oninstall=e=>e.waitUntil(caches.open(key).then(c=>c.addAll(files)).then(()=>self.skipWaiting()));
 self.onactivate=e=>e.waitUntil((async()=>{
@@ -11,7 +11,7 @@ self.onfetch=e=>{
  e.respondWith((async()=>{
  const c=await caches.open(key);
  if(e.request.mode==='navigate'){
- try{const r=await fetch(e.request);if(r.ok)return r}catch{}
+ try{const r=await fetch(e.request,{cache:"no-store"});if(r.ok)return r}catch{}
  return c.match('./index.html')
  }
  return await c.match(e.request)||fetch(e.request)
